@@ -1,0 +1,94 @@
+<?php
+
+use App\Models\HomepageSection;
+
+if (! function_exists('section_text')) {
+    function section_text(?HomepageSection $section, string $field, ?string $fallbackKey = null): string
+    {
+        $locale = app()->getLocale();
+
+        if ($section?->getTranslation($field, $locale, false)) {
+            return $section->getTranslation($field, $locale);
+        }
+
+        return $fallbackKey ? __($fallbackKey) : '';
+    }
+}
+
+if (! function_exists('profile_text')) {
+    function profile_text(?\App\Models\Profile $profile, string $field, ?string $fallbackKey = null): string
+    {
+        $locale = app()->getLocale();
+
+        if ($profile?->getTranslation($field, $locale, false)) {
+            return $profile->getTranslation($field, $locale);
+        }
+
+        return $fallbackKey ? __($fallbackKey) : '';
+    }
+}
+
+if (! function_exists('media_url')) {
+    function media_url(?object $model, string $collection, ?string $fallback = null, string $conversion = ''): ?string
+    {
+        if ($model && method_exists($model, 'getFirstMediaUrl')) {
+            $url = $model->getFirstMediaUrl($collection, $conversion ?: '');
+
+            if ($url) {
+                if (method_exists($model, 'getFirstMedia')) {
+                    $media = $model->getFirstMedia($collection);
+
+                    if ($media) {
+                        $url .= (str_contains($url, '?') ? '&' : '?').'v='.$media->updated_at?->timestamp;
+                    }
+                }
+
+                return $url;
+            }
+        }
+
+        return $fallback ? asset($fallback) : null;
+    }
+}
+
+if (! function_exists('setting_value')) {
+    function setting_value(string $key, mixed $default = null): mixed
+    {
+        return app(\App\Services\SettingService::class)->get($key, $default);
+    }
+}
+
+if (! function_exists('prepare_legal_page_content')) {
+    /**
+     * @return array{content: string, toc: array<int, array{id: string, label: string}>, updated: ?string}
+     */
+    function prepare_legal_page_content(string $html): array
+    {
+        $updated = null;
+
+        if (preg_match('/Last updated:<\/strong>\s*([^<]+)/i', $html, $matches)) {
+            $updated = trim(html_entity_decode($matches[1]));
+        } elseif (preg_match('/آخر تحديث:<\/strong>\s*([^<]+)/u', $html, $matches)) {
+            $updated = trim(html_entity_decode($matches[1]));
+        }
+
+        $html = preg_replace('/<p>\s*<strong>(?:Last updated|آخر تحديث):<\/strong>[^<]*<\/p>\s*/iu', '', $html, 1) ?? $html;
+        $html = preg_replace('/^\s*<h1[^>]*>.*?<\/h1>\s*/is', '', $html, 1) ?? $html;
+
+        $toc = [];
+
+        $content = preg_replace_callback('/<h2([^>]*)>(.*?)<\/h2>/is', function (array $matches) use (&$toc) {
+            $label = trim(html_entity_decode(strip_tags($matches[2])));
+            $id = \Illuminate\Support\Str::slug($label) ?: 'section-'.(count($toc) + 1);
+            $toc[] = ['id' => $id, 'label' => $label];
+
+            return '<h2 id="'.e($id).'"'.$matches[1].'>'.$matches[2].'</h2>';
+        }, $html) ?? $html;
+
+        return [
+            'content' => $content,
+            'toc' => $toc,
+            'updated' => $updated,
+        ];
+    }
+}
