@@ -103,7 +103,7 @@ class PortfolioProject extends Model
         $copy->save();
 
         $saved = static::query()->where('slug', $copy->slug)->firstOrFail();
-        $saved->services()->sync($this->services()->pluck('services.id')->all());
+        $saved->services()->sync($this->services()->pluck('id')->all());
 
         foreach ($this->images()->orderBy('display_order')->orderBy('id')->get() as $image) {
             $imageCopy = $image->replicate();

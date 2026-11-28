@@ -4,7 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Page;
 use App\Models\Post;
-use App\Models\Project;
+use App\Models\PortfolioProject;
 use Illuminate\Http\Response;
 use Mcamara\LaravelLocalization\Facades\LaravelLocalization;
 use Spatie\Sitemap\Sitemap;
@@ -23,7 +23,7 @@ class SitemapController extends Controller
                     ->setPriority(1.0)
             );
 
-            Project::query()->where('is_published', true)->each(function (Project $project) use ($sitemap, $locale) {
+            PortfolioProject::query()->published()->each(function (PortfolioProject $project) use ($sitemap, $locale) {
                 $sitemap->add(
                     Url::create(localized_url(route('projects.show', $project, false), $locale))
                         ->setChangeFrequency(Url::CHANGE_FREQUENCY_MONTHLY)

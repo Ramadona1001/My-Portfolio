@@ -13,6 +13,8 @@ class ContentCacheService
         }
 
         Cache::forget('projects.total');
+        Cache::forget('portfolio.total');
+        Cache::forget('portfolio.years');
 
         foreach ([
             'home.profile',
@@ -49,7 +51,10 @@ class ContentCacheService
     {
         foreach (['en', 'ar'] as $locale) {
             Cache::forget("project.{$slug}.{$locale}");
+            Cache::forget("portfolio.{$slug}.{$locale}");
         }
+
+        Cache::forget("portfolio.{$slug}.related");
 
         $this->flushHome();
     }

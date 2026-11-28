@@ -9,7 +9,7 @@ use App\Models\Post;
 use App\Models\PricingPlan;
 use App\Models\Profile;
 use App\Models\ProfileHighlight;
-use App\Models\Project;
+use App\Models\PortfolioProject;
 use App\Models\Service;
 use App\Models\Skill;
 use App\Models\SocialLink;
@@ -84,26 +84,22 @@ class HomeRepository
 
     public function projects(): Collection
     {
-        return Cache::remember('home.projects', 3600, fn () => Project::query()
+        return Cache::remember('home.projects', 3600, fn () => PortfolioProject::query()
             ->select([
                 'id',
                 'slug',
-                'category_id',
                 'title',
-                'short_description',
-                'demo_url',
-                'github_url',
-                'card_image',
-                'sort_order',
+                'summary',
+                'project_url',
+                'cover_image',
+                'display_order',
                 'is_featured',
             ])
-            ->with([
-                'category:id,slug',
-                'tags:id,name',
-            ])
-            ->where('is_published', true)
-            ->where('is_featured', true)
-            ->orderBy('sort_order')
+            ->with(['services:id,slug,title'])
+            ->published()
+            ->featured()
+            ->ordered()
+            ->limit(12)
             ->get());
     }
 

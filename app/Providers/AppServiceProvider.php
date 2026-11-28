@@ -18,6 +18,7 @@ use App\Models\NewsletterSubscriber;
 use App\Models\Page;
 use App\Models\PricingPlan;
 use App\Models\Product;
+use App\Models\PortfolioProject;
 use App\Models\Profile;
 use App\Models\ProfileHighlight;
 use App\Models\Section;
@@ -84,6 +85,7 @@ class AppServiceProvider extends ServiceProvider
             SiteConfiguration::class,
             Statistic::class,
             Testimonial::class,
+            PortfolioProject::class,
         ];
 
         foreach ($contentModels as $model) {
@@ -109,6 +111,13 @@ class AppServiceProvider extends ServiceProvider
         MenuItem::deleted($flushHomeCache);
         Menu::saved($flushHomeCache);
         Menu::deleted($flushHomeCache);
+
+        PortfolioProject::saved(function (PortfolioProject $project) {
+            app(ContentCacheService::class)->flushProject($project->slug);
+        });
+        PortfolioProject::deleted(function (PortfolioProject $project) {
+            app(ContentCacheService::class)->flushProject($project->slug);
+        });
 
         Event::listen(MediaHasBeenAddedEvent::class, function (MediaHasBeenAddedEvent $event) use ($flushHomeCache) {
             if ($event->media->model instanceof SiteConfiguration) {

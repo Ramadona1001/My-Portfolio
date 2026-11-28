@@ -48,7 +48,7 @@
 
                     <form method="get" action="{{ route('projects.index') }}" class="projects-year-form">
                         @if($activeCategory)
-                            <input type="hidden" name="category" value="{{ $activeCategory }}">
+                            <input type="hidden" name="service" value="{{ $activeCategory }}">
                         @endif
                         <label for="projectYearFilter" class="visually-hidden">{{ __('portfolio.portfolio.yearLabel') }}</label>
                         <select id="projectYearFilter" name="year" class="projects-year-select" onchange="this.form.submit()">
@@ -66,9 +66,9 @@
                         {{ __('portfolio.portfolio.filter.all') }}
                     </a>
                     @foreach($categories as $category)
-                        <a href="{{ route('projects.index', array_filter(['category' => $category->slug, 'year' => $activeYear])) }}"
+                        <a href="{{ route('projects.index', array_filter(['service' => $category->slug, 'year' => $activeYear])) }}"
                            class="filter-btn {{ $activeCategory === $category->slug ? 'active' : '' }}">
-                            {{ $category->getTranslation('name', $locale) }}
+                            {{ $category->getTranslation('title', $locale) ?: $category->getTranslation('name', $locale) }}
                         </a>
                     @endforeach
                 </div>
@@ -80,7 +80,7 @@
                             @php $activeCategoryModel = $categories->firstWhere('slug', $activeCategory); @endphp
                             @if($activeCategoryModel)
                                 <a href="{{ route('projects.index', array_filter(['year' => $activeYear])) }}" class="projects-filter-chip">
-                                    {{ $activeCategoryModel->getTranslation('name', $locale) }}
+                                    {{ $activeCategoryModel->getTranslation('title', $locale) ?: $activeCategoryModel->getTranslation('name', $locale) }}
                                     <i class="fas fa-times" aria-hidden="true"></i>
                                 </a>
                             @endif

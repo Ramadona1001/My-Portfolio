@@ -2,9 +2,8 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Category;
-use App\Models\Project;
-use App\Repositories\HomeRepository;
+use App\Models\PortfolioProject;
+use App\Models\Service;
 use App\Services\ProfileService;
 use App\Services\SeoService;
 use App\Services\StructuredDataService;
@@ -23,56 +22,51 @@ class ProjectController extends Controller
     public function index()
     {
         $locale = app()->getLocale();
-        $categorySlug = request('category');
+        $serviceSlug = request('service', request('category'));
         $year = request('year');
 
-        $cacheKey = 'projects.index.'.$locale.'.'.md5(json_encode([$categorySlug, $year, request('page', 1)]));
+        $cacheKey = 'portfolio.index.'.$locale.'.'.md5(json_encode([$serviceSlug, $year, request('page', 1)]));
 
-        $totalProjects = Cache::remember('projects.total', 3600, fn () => Project::query()
-            ->where('is_published', true)
+        $totalProjects = Cache::remember('portfolio.total', 3600, fn () => PortfolioProject::query()
+            ->published()
             ->count());
 
-        $projects = Cache::remember($cacheKey, 3600, function () use ($categorySlug, $year) {
-            return Project::query()
+        $projects = Cache::remember($cacheKey, 3600, function () use ($serviceSlug, $year) {
+            return PortfolioProject::query()
                 ->select([
                     'id',
                     'slug',
-                    'category_id',
                     'title',
-                    'short_description',
-                    'year',
-                    'demo_url',
-                    'github_url',
-                    'card_image',
-                    'sort_order',
+                    'summary',
+                    'cover_image',
+                    'project_url',
+                    'completed_on',
+                    'display_order',
                     'is_featured',
-                    'published_at',
                 ])
-                ->with([
-                    'category:id,slug,name',
-                    'tags:id,name',
-                ])
-                ->where('is_published', true)
-                ->when($categorySlug, fn ($query) => $query->whereHas(
-                    'category',
-                    fn ($categoryQuery) => $categoryQuery->where('slug', $categorySlug)
+                ->with(['services:id,slug,title'])
+                ->published()
+                ->when($serviceSlug, fn ($query) => $query->whereHas(
+                    'services',
+                    fn ($serviceQuery) => $serviceQuery->where('slug', $serviceSlug)
                 ))
-                ->when($year, fn ($query) => $query->where('year', $year))
+                ->when($year, fn ($query) => $query->whereYear('completed_on', $year))
                 ->orderByDesc('is_featured')
-                ->orderByDesc('published_at')
-                ->orderBy('sort_order')
+                ->orderBy('display_order')
+                ->orderByDesc('completed_on')
                 ->paginate(9)
                 ->withQueryString();
         });
 
-        $categories = Cache::remember('projects.categories.'.$locale, 3600, fn () => Category::query()
-            ->whereHas('projects', fn ($query) => $query->where('is_published', true))
+        $services = Cache::remember('portfolio.services.'.$locale, 3600, fn () => Service::query()
+            ->whereHas('portfolioProjects', fn ($query) => $query->published())
             ->orderBy('sort_order')
             ->get());
 
-        $years = Cache::remember('projects.years', 3600, fn () => Project::query()
-            ->where('is_published', true)
-            ->whereNotNull('year')
+        $years = Cache::remember('portfolio.years', 3600, fn () => PortfolioProject::query()
+            ->published()
+            ->whereNotNull('completed_on')
+            ->selectRaw('YEAR(completed_on) as year')
             ->distinct()
             ->orderByDesc('year')
             ->pluck('year'));
@@ -85,42 +79,67 @@ class ProjectController extends Controller
 
         return view('pages.projects.index', $this->siteContext([
             'projects' => $projects,
-            'categories' => $categories,
+            'services' => $services,
+            'categories' => $services,
             'years' => $years,
             'totalProjects' => $totalProjects,
-            'activeCategory' => $categorySlug,
+            'activeCategory' => $serviceSlug,
             'activeYear' => $year,
             'seo' => $seo,
             'activeNav' => 'portfolio',
         ]));
     }
 
-    public function show(Project $project)
+    public function show(PortfolioProject $project)
     {
         abort_unless($project->is_published, 404);
 
+        $locale = app()->getLocale();
+
         $project = Cache::remember(
-            "project.{$project->slug}.".app()->getLocale(),
+            "portfolio.{$project->slug}.{$locale}",
             3600,
-            fn () => Project::query()
-                ->with(['category', 'tags', 'results', 'relatedProjects.category', 'seo'])
+            fn () => PortfolioProject::query()
+                ->with(['services', 'images'])
                 ->whereKey($project->getKey())
                 ->firstOrFail()
         );
 
-        $locale = app()->getLocale();
-        $seo = $this->seo->forModel($project, [
-            'title' => $project->getTranslation('title', $locale).' | '.$this->profile->name($locale),
-            'description' => $project->getTranslation('short_description', $locale),
-            'og_image' => media_url($project, 'featured', $project->featured_image, 'webp') ?? asset($project->featured_image),
-            'canonical' => localized_url(route('projects.show', $project, false)),
-            'robots' => 'index, follow',
+        $related = Cache::remember(
+            "portfolio.{$project->slug}.related",
+            3600,
+            fn () => PortfolioProject::query()
+                ->published()
+                ->whereKeyNot($project->getKey())
+                ->when(
+                    $project->services->isNotEmpty(),
+                    fn ($query) => $query->whereHas(
+                        'services',
+                        fn ($q) => $q->whereIn('services.id', $project->services->pluck('id'))
+                    )
+                )
+                ->orderByDesc('is_featured')
+                ->orderBy('display_order')
+                ->limit(2)
+                ->get()
+        );
+
+        $seo = $this->seo->forModel(null, [
+            'title' => $project->getTranslation('meta_title', $locale, false)
+                ?: $project->getTranslation('title', $locale).' | '.$this->profile->name($locale),
+            'description' => $project->getTranslation('meta_description', $locale, false)
+                ?: $project->getTranslation('summary', $locale),
+            'keywords' => $project->getTranslation('keywords', $locale, false) ?: '',
+            'og_image' => portfolio_asset_url($project->og_image) ?? portfolio_asset_url($project->cover_image),
+            'canonical' => $project->canonical_url ?: localized_url(route('projects.show', $project, false)),
+            'robots' => $project->robots ?: 'index, follow',
         ]);
 
         return view('pages.projects.show', $this->siteContext([
             'project' => $project,
+            'relatedProjects' => $related,
             'seo' => $seo,
-            'structuredData' => $this->structuredData->forProject($project),
+            'structuredData' => $this->structuredData->forPortfolioProject($project),
             'activeNav' => 'portfolio',
         ]));
     }

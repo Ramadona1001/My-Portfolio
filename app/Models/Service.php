@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Spatie\Translatable\HasTranslations;
 
@@ -32,5 +33,10 @@ class Service extends Model
     public function features()
     {
         return $this->hasMany(ServiceFeature::class)->orderBy('sort_order');
+    }
+
+    public function portfolioProjects(): BelongsToMany
+    {
+        return $this->belongsToMany(PortfolioProject::class, 'portfolio_project_service');
     }
 }
