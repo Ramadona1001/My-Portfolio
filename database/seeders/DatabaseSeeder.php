@@ -34,6 +34,7 @@ class DatabaseSeeder extends Seeder
             SiteSettingsSeeder::class,
             LegalPagesSeeder::class,
             MediaSeeder::class,
+            KawkbaPortfolioSeeder::class,
         ]);
 
         User::updateOrCreate(
