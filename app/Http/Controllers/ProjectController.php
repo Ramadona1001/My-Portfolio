@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\PortfolioProject;
 use App\Models\Service;
+use App\Services\PortfolioLegacySyncService;
 use App\Services\ProfileService;
 use App\Services\SeoService;
 use App\Services\StructuredDataService;
@@ -17,10 +18,12 @@ class ProjectController extends Controller
         protected SeoService $seo,
         protected StructuredDataService $structuredData,
         protected ProfileService $profile,
+        protected PortfolioLegacySyncService $portfolioSync,
     ) {}
 
     public function index()
     {
+        $this->portfolioSync->syncIfEmpty();
         $locale = app()->getLocale();
         $serviceSlug = request('service', request('category'));
         $year = request('year');

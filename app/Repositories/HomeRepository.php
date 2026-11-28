@@ -84,23 +84,29 @@ class HomeRepository
 
     public function projects(): Collection
     {
-        return Cache::remember('home.projects', 3600, fn () => PortfolioProject::query()
-            ->select([
-                'id',
-                'slug',
-                'title',
-                'summary',
-                'project_url',
-                'cover_image',
-                'display_order',
-                'is_featured',
-            ])
-            ->with(['services:id,slug,title'])
-            ->published()
-            ->featured()
-            ->ordered()
-            ->limit(12)
-            ->get());
+        app(\App\Services\PortfolioLegacySyncService::class)->syncIfEmpty();
+
+        return Cache::remember('home.projects', 3600, function () {
+            $base = PortfolioProject::query()
+                ->select([
+                    'id',
+                    'slug',
+                    'title',
+                    'summary',
+                    'project_url',
+                    'cover_image',
+                    'display_order',
+                    'is_featured',
+                ])
+                ->with(['services:id,slug,title'])
+                ->published();
+
+            $query = (clone $base)->featured()->exists()
+                ? $base->featured()
+                : $base;
+
+            return $query->ordered()->limit(12)->get();
+        });
     }
 
     public function testimonials(): Collection

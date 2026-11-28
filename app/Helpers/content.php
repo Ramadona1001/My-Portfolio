@@ -51,6 +51,29 @@ if (! function_exists('media_url')) {
     }
 }
 
+if (! function_exists('portfolio_asset_url')) {
+    function portfolio_asset_url(?string $path): ?string
+    {
+        if ($path === null || $path === '') {
+            return null;
+        }
+
+        if (str_starts_with($path, 'http://') || str_starts_with($path, 'https://')) {
+            return $path;
+        }
+
+        if (str_starts_with($path, 'assets/')) {
+            return asset($path);
+        }
+
+        if (\Illuminate\Support\Facades\Storage::disk('public')->exists($path)) {
+            return \Illuminate\Support\Facades\Storage::disk('public')->url($path);
+        }
+
+        return asset($path);
+    }
+}
+
 if (! function_exists('setting_value')) {
     function setting_value(string $key, mixed $default = null): mixed
     {

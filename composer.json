@@ -36,8 +36,7 @@
         },
         "files": [
             "app/Helpers/locale.php",
-            "app/Helpers/content.php",
-            "app/Helpers/portfolio.php"
+            "app/Helpers/content.php"
         ]
     },
     "autoload-dev": {
