@@ -112,7 +112,7 @@ class BlogSlugService
     public function syncTagSlugs(Tag $tag, array $slugs): void
     {
         foreach (['en', 'ar'] as $locale) {
-            $slug = Str::slug(trim($slugs[$locale] ?? ''));
+            $slug = $this->normalizeTagSlug((string) ($slugs[$locale] ?? ''), $locale);
 
             if ($slug === '') {
                 continue;
@@ -120,7 +120,7 @@ class BlogSlugService
 
             if (TagSlug::query()->where('locale', $locale)->where('slug', $slug)->where('tag_id', '!=', $tag->getKey())->exists()) {
                 throw ValidationException::withMessages([
-                    "slugs.{$locale}" => __('validation.unique', ['attribute' => "slug ({$locale})"]),
+                    "slug_locales.{$locale}" => __('validation.unique', ['attribute' => "slug ({$locale})"]),
                 ]);
             }
 
@@ -137,5 +137,22 @@ class BlogSlugService
             ->where('tag_id', $tag->getKey())
             ->where('locale', $locale)
             ->value('slug') ?? ($locale === 'en' ? $tag->slug : null);
+    }
+
+    protected function normalizeTagSlug(string $value, string $locale): string
+    {
+        $value = trim($value);
+
+        if ($value === '') {
+            return '';
+        }
+
+        if ($locale === 'ar') {
+            $value = preg_replace('/\s+/u', '-', $value) ?? $value;
+
+            return trim($value, '-');
+        }
+
+        return Str::slug($value);
     }
 }

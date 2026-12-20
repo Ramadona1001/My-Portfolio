@@ -2,15 +2,13 @@
 
 namespace App\Filament\Resources\BlogTags\Pages;
 
+use App\Filament\Resources\BlogTags\Concerns\ManagesBlogTagRecord;
 use App\Filament\Resources\BlogTags\TagResource;
 use Filament\Resources\Pages\CreateRecord;
 
 class CreateTag extends CreateRecord
 {
-    protected static string $resource = TagResource::class;
+    use ManagesBlogTagRecord;
 
-    protected function afterCreate(): void
-    {
-        TagResource::syncSlugs($this->record, $this->form->getState());
-    }
+    protected static string $resource = TagResource::class;
 }

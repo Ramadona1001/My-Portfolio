@@ -57,4 +57,8 @@ return [
         'singular' => 'Blog category',
         'plural' => 'Blog categories',
     ],
+    'tags' => [
+        'singular' => 'Tag',
+        'plural' => 'Tags',
+    ],
 ];
