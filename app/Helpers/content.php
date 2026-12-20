@@ -145,3 +145,61 @@ if (! function_exists('prepare_legal_page_content')) {
         ];
     }
 }
+
+if (! function_exists('prepare_blog_article_body')) {
+    /**
+     * Prepare rich HTML from the admin editor for the public article layout.
+     *
+     * @return array{content: string, toc: array<int, array{id: string, label: string, level: int}>}
+     */
+    function prepare_blog_article_body(string $html): array
+    {
+        $html = trim($html);
+
+        if ($html === '') {
+            return ['content' => '', 'toc' => []];
+        }
+
+        $html = preg_replace('/^\s*<h1[^>]*>.*?<\/h1>\s*/is', '', $html, 1) ?? $html;
+
+        $toc = [];
+        $index = 0;
+
+        $content = preg_replace_callback(
+            '/<h([23])([^>]*)>(.*?)<\/h\1>/is',
+            function (array $matches) use (&$toc, &$index) {
+                $level = (int) $matches[1];
+                $label = trim(html_entity_decode(strip_tags($matches[3])));
+                $index++;
+                $id = \Illuminate\Support\Str::slug($label) ?: 'section-'.$index;
+                $toc[] = ['id' => $id, 'label' => $label, 'level' => $level];
+
+                return '<h'.$level.' id="'.e($id).'"'.$matches[2].'>'.$matches[3].'</h'.$level.'>';
+            },
+            $html
+        ) ?? $html;
+
+        return [
+            'content' => $content,
+            'toc' => $toc,
+        ];
+    }
+}
+
+if (! function_exists('post_has_legacy_body')) {
+    function post_has_legacy_body(\App\Models\Post $post, string $locale): bool
+    {
+        foreach ([
+            'heading_1', 'heading_2',
+            'paragraph_1', 'paragraph_2', 'paragraph_3', 'paragraph_4',
+            'list_item_1', 'list_item_2', 'list_item_3',
+            'quote',
+        ] as $field) {
+            if ($post->getTranslation($field, $locale, false)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+}

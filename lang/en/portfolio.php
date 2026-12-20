@@ -107,6 +107,11 @@ return [
             'desc' => 'Learn how to optimize your portfolio, attract high-value clients, and dominate local and global search results.',
         ],
         'readMore' => 'Read More',
+        'onThisPage' => 'On this page',
+        'previousArticle' => 'Previous article',
+        'nextArticle' => 'Next article',
+        'articleNavigation' => 'Article navigation',
+        'contentComingSoon' => 'This article is being prepared. Check back soon.',
     ],
     'project' => [
         'fintrack' => [

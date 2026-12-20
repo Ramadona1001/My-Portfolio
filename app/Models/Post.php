@@ -190,9 +190,18 @@ class Post extends Model implements HasMedia
     {
         $locale = app()->getLocale();
 
-        return static::query()
+        $post = static::query()
             ->publicForLocale($locale)
             ->whereHas('slugs', fn (Builder $q) => $q->where('locale', $locale)->where('slug', $value))
+            ->first();
+
+        if ($post) {
+            return $post;
+        }
+
+        return static::query()
+            ->publicForLocale($locale)
+            ->where('slug', $value)
             ->first();
     }
 
@@ -203,6 +212,19 @@ class Post extends Model implements HasMedia
             ?? $this->author?->name
             ?? __('portfolio.profile.default_name', [], app()->getLocale())
             ?? 'Alex Morgan';
+    }
+
+    public function authorBio(?string $locale = null): string
+    {
+        $locale ??= app()->getLocale();
+
+        $bio = $this->blogAuthor?->getTranslation('bio', $locale, false);
+
+        if (is_string($bio) && $bio !== '') {
+            return $bio;
+        }
+
+        return __('portfolio.blog.authorBio');
     }
 
     public function authorImage(): string

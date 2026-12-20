@@ -108,6 +108,11 @@ return [
             'desc' => 'تعلم كيف تحسّن portfolio وتجذب عملاء high-value وتسيطر على نتائج البحث.',
         ],
         'readMore' => 'اقرأ المزيد',
+        'onThisPage' => 'في هذه الصفحة',
+        'previousArticle' => 'المقال السابق',
+        'nextArticle' => 'المقال التالي',
+        'articleNavigation' => 'التنقل بين المقالات',
+        'contentComingSoon' => 'المقال قيد التجهيز. عد قريباً.',
     ],
     'project' => [
         'fintrack' => [
