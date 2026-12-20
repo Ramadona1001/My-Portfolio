@@ -134,9 +134,9 @@ class HomeRepository
     public function posts(): Collection
     {
         return Cache::remember('home.posts', 3600, fn () => Post::query()
-            ->with('category')
-            ->where('is_published', true)
-            ->orderByDesc('published_at')
+            ->with(['category', 'slugs'])
+            ->publicForLocale(app()->getLocale())
+            ->orderedForListing()
             ->limit(3)
             ->get());
     }

@@ -15,7 +15,7 @@
                 @php $locale = app()->getLocale(); @endphp
                 <div class="col-md-6 col-lg-4" data-aos="fade-up" data-aos-delay="{{ ($index + 1) * 100 }}">
                     <article class="blog-card glass-card h-100">
-                        <a href="{{ route('blog.show', $post) }}" class="blog-image">
+                        <a href="{{ blog_post_url($post) }}" class="blog-image">
                             <img src="{{ media_url($post, 'featured', $post->featured_image, 'webp') }}" alt="{{ $post->getTranslation('title', $locale) }}" width="600" height="400" loading="lazy">
                         </a>
                         <div class="blog-content">
@@ -25,9 +25,9 @@
                             @if($post->published_at)
                                 <time datetime="{{ $post->published_at->toDateString() }}">{{ $post->published_at->translatedFormat('M d, Y') }}</time>
                             @endif
-                            <h3><a href="{{ route('blog.show', $post) }}">{{ $post->getTranslation('title', $locale) }}</a></h3>
+                            <h3><a href="{{ blog_post_url($post) }}">{{ $post->getTranslation('title', $locale) }}</a></h3>
                             <p>{{ $post->getTranslation('excerpt', $locale) }}</p>
-                            <a href="{{ route('blog.show', $post) }}" class="blog-read-more">{{ __('portfolio.blog.readMore') }} <i class="fas fa-arrow-right"></i></a>
+                            <a href="{{ blog_post_url($post) }}" class="blog-read-more">{{ __('portfolio.blog.readMore') }} <i class="fas fa-arrow-right"></i></a>
                         </div>
                     </article>
                 </div>

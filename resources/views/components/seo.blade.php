@@ -20,8 +20,17 @@
 <meta name="twitter:description" content="{{ $seo['twitter_description'] ?? $seo['description'] ?? '' }}">
 <meta name="twitter:image" content="{{ $seo['twitter_image'] ?? $seo['og_image'] ?? asset('assets/images/og-image.jpg') }}">
 
-@foreach(LaravelLocalization::getSupportedLanguagesKeys() as $localeCode)
-    @if($localeCode !== app()->getLocale())
-        <link rel="alternate" hreflang="{{ $localeCode }}" href="{{ localized_url(request()->path(), $localeCode) }}">
+@if(!empty($seo['hreflang']) && is_array($seo['hreflang']))
+    @foreach($seo['hreflang'] as $localeCode => $href)
+        <link rel="alternate" hreflang="{{ $localeCode }}" href="{{ $href }}">
+    @endforeach
+    @if(!empty($seo['hreflang']['en']))
+        <link rel="alternate" hreflang="x-default" href="{{ $seo['hreflang']['en'] }}">
     @endif
-@endforeach
+@else
+    @foreach(LaravelLocalization::getSupportedLanguagesKeys() as $localeCode)
+        @if($localeCode !== app()->getLocale())
+            <link rel="alternate" hreflang="{{ $localeCode }}" href="{{ localized_url(request()->path(), $localeCode) }}">
+        @endif
+    @endforeach
+@endif

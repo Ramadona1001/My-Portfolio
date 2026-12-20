@@ -74,6 +74,36 @@ if (! function_exists('portfolio_asset_url')) {
     }
 }
 
+if (! function_exists('blog_post_url')) {
+    function blog_post_url(\App\Models\Post $post, ?string $locale = null): string
+    {
+        $locale ??= app()->getLocale();
+        $slug = $post->slugForLocale($locale) ?? $post->slug;
+
+        return localized_url('/blog/'.$slug, $locale);
+    }
+}
+
+if (! function_exists('blog_category_url')) {
+    function blog_category_url(\App\Models\Category $category, ?string $locale = null): string
+    {
+        $locale ??= app()->getLocale();
+        $slug = $category->slugForLocale($locale) ?? $category->slug;
+
+        return localized_url('/blog/category/'.$slug, $locale);
+    }
+}
+
+if (! function_exists('blog_tag_url')) {
+    function blog_tag_url(\App\Models\Tag $tag, ?string $locale = null): string
+    {
+        $locale ??= app()->getLocale();
+        $slug = $tag->slugForLocale($locale) ?? $tag->slug;
+
+        return localized_url('/blog/tag/'.$slug, $locale);
+    }
+}
+
 if (! function_exists('setting_value')) {
     function setting_value(string $key, mixed $default = null): mixed
     {

@@ -31,9 +31,13 @@ class SitemapController extends Controller
                 );
             });
 
-            Post::query()->where('is_published', true)->each(function (Post $post) use ($sitemap, $locale) {
+            Post::query()->publicForLocale($locale)->with('slugs')->each(function (Post $post) use ($sitemap, $locale) {
+                if (! $post->slugForLocale($locale)) {
+                    return;
+                }
+
                 $sitemap->add(
-                    Url::create(localized_url(route('blog.show', $post, false), $locale))
+                    Url::create(blog_post_url($post, $locale))
                         ->setChangeFrequency(Url::CHANGE_FREQUENCY_WEEKLY)
                         ->setPriority(0.7)
                 );

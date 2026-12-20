@@ -58,7 +58,7 @@ class StructuredDataService
             'headline' => $post->getTranslation('title', $locale),
             'description' => $post->getTranslation('excerpt', $locale) ?: $post->getTranslation('intro', $locale),
             'image' => asset($post->featured_image),
-            'url' => localized_url(route('blog.show', $post, false)),
+            'url' => blog_post_url($post, $locale),
             'datePublished' => optional($post->published_at)?->toDateString(),
             'author' => [
                 '@type' => 'Person',

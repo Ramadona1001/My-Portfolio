@@ -2,7 +2,9 @@
 
 namespace App\Providers;
 
+use App\Models\BlogAuthor;
 use App\Models\Category;
+use App\Models\Post;
 use App\Models\ContactMessage;
 use App\Models\DynamicComponent;
 use App\Models\ExperienceItem;
@@ -33,6 +35,7 @@ use App\Models\Statistic;
 use App\Models\Testimonial;
 use App\Models\User;
 use App\Policies\ContactMessagePolicy;
+use App\Policies\PostPolicy;
 use App\Policies\ContentPolicy;
 use App\Policies\SeoPolicy;
 use App\Policies\SettingsPolicy;
@@ -86,6 +89,7 @@ class AppServiceProvider extends ServiceProvider
             Statistic::class,
             Testimonial::class,
             PortfolioProject::class,
+            BlogAuthor::class,
         ];
 
         foreach ($contentModels as $model) {
@@ -93,6 +97,7 @@ class AppServiceProvider extends ServiceProvider
         }
 
         Gate::policy(ContactMessage::class, ContactMessagePolicy::class);
+        Gate::policy(Post::class, PostPolicy::class);
         Gate::policy(Setting::class, SettingsPolicy::class);
         Gate::policy(SiteConfiguration::class, SettingsPolicy::class);
         Gate::policy(SeoMeta::class, SeoPolicy::class);

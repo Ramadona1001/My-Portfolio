@@ -2,11 +2,15 @@
 
 namespace App\Models;
 
+use App\Enums\PostStatus;
 use App\Models\Concerns\HasSeo;
 use App\Models\Concerns\RegistersWebpConversions;
+use App\Services\BlogSlugService;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Spatie\MediaLibrary\HasMedia;
 use Spatie\MediaLibrary\InteractsWithMedia;
@@ -14,6 +18,10 @@ use Spatie\Translatable\HasTranslations;
 
 class Post extends Model implements HasMedia
 {
+    protected $attributes = [
+        'status' => 'draft',
+    ];
+
     use HasSeo;
     use HasTranslations;
     use InteractsWithMedia;
@@ -36,12 +44,16 @@ class Post extends Model implements HasMedia
         'list_item_3',
         'quote',
         'read_time_label',
+        'focus_keyword',
+        'featured_image_alt',
     ];
 
     protected $fillable = [
         'slug',
+        'status',
         'category_id',
         'author_id',
+        'blog_author_id',
         'author_name',
         'author_image',
         'title',
@@ -58,18 +70,31 @@ class Post extends Model implements HasMedia
         'list_item_2',
         'list_item_3',
         'quote',
+        'focus_keyword',
         'featured_image',
+        'featured_image_alt',
         'read_time_minutes',
         'read_time_label',
         'published_at',
+        'scheduled_at',
+        'locale_published',
         'is_published',
+        'is_featured',
+        'is_pinned',
+        'views_count',
     ];
 
     protected function casts(): array
     {
         return [
+            'status' => PostStatus::class,
             'is_published' => 'boolean',
+            'is_featured' => 'boolean',
+            'is_pinned' => 'boolean',
             'published_at' => 'datetime',
+            'scheduled_at' => 'datetime',
+            'locale_published' => 'array',
+            'views_count' => 'integer',
         ];
     }
 
@@ -83,9 +108,24 @@ class Post extends Model implements HasMedia
         return $this->belongsTo(User::class, 'author_id');
     }
 
+    public function blogAuthor(): BelongsTo
+    {
+        return $this->belongsTo(BlogAuthor::class);
+    }
+
     public function tags(): BelongsToMany
     {
         return $this->belongsToMany(Tag::class);
+    }
+
+    public function slugs(): HasMany
+    {
+        return $this->hasMany(PostSlug::class);
+    }
+
+    public function revisions(): HasMany
+    {
+        return $this->hasMany(PostRevision::class)->latest();
     }
 
     public function relatedPosts(): BelongsToMany
@@ -98,9 +138,68 @@ class Post extends Model implements HasMedia
         )->withPivot('sort_order')->orderByPivot('sort_order');
     }
 
+    public function scopePublicForLocale(Builder $query, string $locale): Builder
+    {
+        return $query
+            ->where(function (Builder $statusQuery) {
+                $statusQuery->where('status', PostStatus::Published)
+                    ->orWhere(function (Builder $scheduled) {
+                        $scheduled->where('status', PostStatus::Scheduled)
+                            ->whereNotNull('scheduled_at')
+                            ->where('scheduled_at', '<=', now());
+                    });
+            })
+            ->where(function (Builder $localeQuery) use ($locale) {
+                $localeQuery->where('locale_published->'.$locale, true)
+                    ->orWhereNull('locale_published');
+            });
+    }
+
+    public function scopeOrderedForListing(Builder $query): Builder
+    {
+        return $query
+            ->orderByDesc('is_pinned')
+            ->orderByDesc('is_featured')
+            ->orderByDesc('published_at');
+    }
+
+    public function isLocalePublished(string $locale): bool
+    {
+        $map = $this->locale_published ?? [];
+
+        if (array_key_exists($locale, $map)) {
+            return (bool) $map[$locale];
+        }
+
+        return $this->status === PostStatus::Published;
+    }
+
+    public function slugForLocale(?string $locale = null): ?string
+    {
+        $locale ??= app()->getLocale();
+
+        return app(BlogSlugService::class)->slugForLocale($this, $locale);
+    }
+
+    public function getRouteKeyName(): string
+    {
+        return 'slug';
+    }
+
+    public function resolveRouteBinding($value, $field = null): ?Model
+    {
+        $locale = app()->getLocale();
+
+        return static::query()
+            ->publicForLocale($locale)
+            ->whereHas('slugs', fn (Builder $q) => $q->where('locale', $locale)->where('slug', $value))
+            ->first();
+    }
+
     public function authorName(): string
     {
-        return $this->author_name
+        return $this->blogAuthor?->name
+            ?? $this->author_name
             ?? $this->author?->name
             ?? __('portfolio.profile.default_name', [], app()->getLocale())
             ?? 'Alex Morgan';
@@ -108,8 +207,11 @@ class Post extends Model implements HasMedia
 
     public function authorImage(): string
     {
-        return media_url($this, 'author', $this->author_image ?? 'assets/images/profile.jpg', 'thumb')
-            ?? asset($this->author_image ?? 'assets/images/profile.jpg');
+        $path = $this->blogAuthor?->profile_image
+            ?? $this->author_image
+            ?? 'assets/images/profile.jpg';
+
+        return media_url($this, 'author', $path, 'thumb') ?? asset($path);
     }
 
     public function readTimeLabel(): string
@@ -121,6 +223,11 @@ class Post extends Model implements HasMedia
         }
 
         return $this->read_time_minutes.' '.__('portfolio.blog.readTime', [], $locale);
+    }
+
+    public function incrementViews(): void
+    {
+        $this->increment('views_count');
     }
 
     public function registerMediaCollections(): void

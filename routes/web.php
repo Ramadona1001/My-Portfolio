@@ -18,6 +18,9 @@ Route::group([
     Route::get('/projects', [ProjectController::class, 'index'])->name('projects.index');
     Route::get('/projects/{project:slug}', [ProjectController::class, 'show'])->name('projects.show');
     Route::get('/blog', [BlogController::class, 'index'])->name('blog.index');
+    Route::get('/blog/category/{categorySlug}', [BlogController::class, 'category'])->name('blog.category');
+    Route::get('/blog/tag/{tagSlug}', [BlogController::class, 'tag'])->name('blog.tag');
+    Route::get('/blog/author/{authorSlug}', [BlogController::class, 'author'])->name('blog.author');
     Route::get('/blog/{post:slug}', [BlogController::class, 'show'])->name('blog.show');
     Route::get('/pages/{page:slug}', [PageController::class, 'show'])->name('pages.show');
 
