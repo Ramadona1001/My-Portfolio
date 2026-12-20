@@ -112,6 +112,13 @@ return [
         'nextArticle' => 'Next article',
         'articleNavigation' => 'Article navigation',
         'contentComingSoon' => 'This article is being prepared. Check back soon.',
+        'writtenBy' => 'Written by',
+        'allArticles' => 'All articles',
+        'tagsLabel' => 'Topics',
+        'aboutAuthor' => 'About the author',
+    ],
+    'breadcrumb' => [
+        'label' => 'Breadcrumb',
     ],
     'project' => [
         'fintrack' => [

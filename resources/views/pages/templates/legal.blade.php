@@ -10,10 +10,13 @@
     <section class="legal-page-hero">
         <div class="legal-page-hero-glow" aria-hidden="true"></div>
         <div class="container">
-            @include('partials.detail.breadcrumb', ['items' => [
-                ['url' => localized_url('/'), 'label' => __('portfolio.nav.home')],
-                ['label' => $title],
-            ]])
+            @include('partials.detail.breadcrumb', [
+                'container' => false,
+                'items' => [
+                    ['url' => localized_url('/'), 'label' => __('portfolio.nav.home'), 'icon' => 'home'],
+                    ['label' => $title],
+                ],
+            ])
 
             <div class="legal-page-hero-content" data-aos="fade-up">
                 <span class="section-badge">{{ __('portfolio.legal.badge') }}</span>

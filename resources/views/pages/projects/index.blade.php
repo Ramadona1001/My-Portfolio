@@ -9,7 +9,7 @@
 
     <section class="projects-index-hero">
         <div class="container">
-            @include('partials.detail.breadcrumb', ['items' => [
+            @include('partials.detail.breadcrumb', ['container' => false, 'items' => [
                 ['url' => localized_url('/'), 'label' => __('portfolio.nav.home')],
                 ['label' => __('portfolio.nav.portfolio')],
             ]])

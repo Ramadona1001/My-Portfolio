@@ -113,6 +113,13 @@ return [
         'nextArticle' => 'المقال التالي',
         'articleNavigation' => 'التنقل بين المقالات',
         'contentComingSoon' => 'المقال قيد التجهيز. عد قريباً.',
+        'writtenBy' => 'بقلم',
+        'allArticles' => 'كل المقالات',
+        'tagsLabel' => 'مواضيع',
+        'aboutAuthor' => 'عن الكاتب',
+    ],
+    'breadcrumb' => [
+        'label' => 'مسار التنقل',
     ],
     'project' => [
         'fintrack' => [
