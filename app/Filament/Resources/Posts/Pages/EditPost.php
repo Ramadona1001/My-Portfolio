@@ -20,7 +20,7 @@ class EditPost extends EditRecord
     protected function mutateFormDataBeforeFill(array $data): array
     {
         $record = $this->getRecord();
-        $data['slugs'] = [
+        $data['slug_locales'] = [
             'en' => $record->slugForLocale('en') ?? $record->slug,
             'ar' => $record->slugForLocale('ar') ?? $record->slug,
         ];

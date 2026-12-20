@@ -51,8 +51,16 @@ class PostForm
             ])->columns(2),
 
             Section::make(__('URL slugs'))->schema([
-                TextInput::make('slugs.en')->label(__('blog.form.slug').' (EN)')->required(),
-                TextInput::make('slugs.ar')->label(__('blog.form.slug').' (AR)')->required(),
+                TextInput::make('slug_locales.en')
+                    ->label(__('blog.form.slug').' (EN)')
+                    ->required()
+                    ->alphaDash()
+                    ->maxLength(120)
+                    ->live(onBlur: true),
+                TextInput::make('slug_locales.ar')
+                    ->label(__('blog.form.slug').' (AR)')
+                    ->required()
+                    ->maxLength(120),
             ])->columns(2),
 
             Section::make(__('Tags'))->schema([
@@ -111,7 +119,15 @@ class PostForm
         return [
             TextInput::make("title.{$locale}")
                 ->label(__('blog.form.title'))
-                ->required($locale === 'en'),
+                ->required($locale === 'en')
+                ->live(onBlur: true)
+                ->afterStateUpdated(function ($state, callable $set, callable $get) use ($locale): void {
+                    if ($locale !== 'en' || filled($get('slug_locales.en'))) {
+                        return;
+                    }
+
+                    $set('slug_locales.en', \Illuminate\Support\Str::slug((string) $state));
+                }),
             Textarea::make("excerpt.{$locale}")
                 ->label(__('blog.form.short_description'))
                 ->rows(2),

@@ -44,20 +44,39 @@ trait ManagesBlogPostRecord
             'ar' => (bool) data_get($data, 'locale_published.ar', true),
         ];
 
-        foreach (['en', 'ar'] as $locale) {
-            $minutes = app(BlogPostService::class)->calculateReadingTime(
-                new Post($data),
-                $locale
-            );
-            $data['read_time_minutes'] = max($data['read_time_minutes'] ?? 1, $minutes);
+        $data['read_time_minutes'] = max(
+            (int) ($data['read_time_minutes'] ?? 1),
+            $this->estimateReadingMinutesFromForm($data, 'en'),
+            $this->estimateReadingMinutesFromForm($data, 'ar'),
+        );
+
+        if (empty($data['slug']) && filled(data_get($data, 'slug_locales.en'))) {
+            $data['slug'] = \Illuminate\Support\Str::slug((string) data_get($data, 'slug_locales.en'));
         }
 
         return $data;
     }
 
+    protected function estimateReadingMinutesFromForm(array $data, string $locale): int
+    {
+        $text = strip_tags(implode(' ', array_filter([
+            data_get($data, "body.{$locale}"),
+            data_get($data, "intro.{$locale}"),
+            data_get($data, "paragraph_1.{$locale}"),
+            data_get($data, "paragraph_2.{$locale}"),
+            data_get($data, "paragraph_3.{$locale}"),
+            data_get($data, "paragraph_4.{$locale}"),
+        ])));
+
+        $words = str_word_count($text);
+
+        return max(1, (int) ceil($words / 200));
+    }
+
     protected function persistBlogPostExtras(Post $post, array $data): void
     {
-        app(BlogSlugService::class)->syncPostSlugs($post, $data['slugs'] ?? []);
+        $slugs = $data['slug_locales'] ?? $data['slugs'] ?? [];
+        app(BlogSlugService::class)->syncPostSlugs($post, $slugs);
         $this->syncPostSeo($post, $data);
         app(BlogPostService::class)->recordRevision($post, Filament::auth()->user());
         app(BlogPostService::class)->flushCaches($post);

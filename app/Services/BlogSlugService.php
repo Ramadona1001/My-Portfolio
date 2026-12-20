@@ -36,7 +36,7 @@ class BlogSlugService
 
             if ($existing) {
                 throw ValidationException::withMessages([
-                    "slugs.{$locale}" => __('validation.unique', ['attribute' => "slug ({$locale})"]),
+                    "slug_locales.{$locale}" => __('validation.unique', ['attribute' => "slug ({$locale})"]),
                 ]);
             }
 
